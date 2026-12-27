@@ -1,0 +1,13 @@
+{
+  "name": "pendle",
+  "version": "1.0.0",
+  "description": "An island whose place names wear down like its hills",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node tools/serve.mjs",
+    "gazetteer": "node tools/gazetteer.mjs",
+    "build": "node tools/build.mjs"
+  }
+}

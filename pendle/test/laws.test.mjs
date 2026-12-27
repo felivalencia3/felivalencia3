@@ -19,6 +19,9 @@ const cases = {
   aphaeresis: ["apot'eːka", 'poteːka'], svara: ['alba', 'aləba'], umlaut: ['foːti', 'føːti'], aumlaut: ['gulθa', 'golθa'], ajmono: ['kawsa', 'kɔːsa'], ejmono: ['ejreːna', 'iːreːna'], ojmono: ['ojnos', 'uːnos'],
   gvs: ['huːs', 'haws'], gvs2: ['goːs', 'guːs'], stan: ['staːn', 'stɔːn'], attic: ['maːter', 'mɛːter'], breaking: ['pɛtra', 'pjetra'], breaklong: ['goːd', 'gwod'], uy: ['luːna', 'lyːna'], unround: ['myːs', 'miːs'],
   openlong: ['namə', 'naːmə'], closeshort: ['keːpt', 'kept'], lower: ['pilo', 'pelo'], en: ['eŋgland', 'iŋgland'], an: ['land', 'lɔnd'], er: ['derbi', 'darbi'], wa: ['swan', 'swɔn'], we: ['tswelf', 'tswølf'],
+  thh: ['aθar', 'ahar'], xh: ['xund', 'hund'], xk: ['lɔx', 'lɔk'], initvoice: ['fuks', 'vuks'], ghg: ['ɣarten', 'garten'], hopback: ['gord', 'grod'], dissim2: ['livel', 'nivel', 'kɛːlulo', 'kɛːrulo'],
+  lhl: ['ɬan', 'lan'], wo: ['twoː', 'toː'], mn: ['lupum', 'lupun'], finalstop: ['ʃat', 'ʃa'], finalshort: ['ˈmondeː', 'monde'], umlautu: ['ˈporto', 'portu'], schwasync: ['ˈevəri', 'evri', 'ˈfaməli', 'famli'],
+  gvs3: ['stɔːn', 'stoːn'], nolength: ['roːma', 'roma'], tense: ['pɛtra', 'petra'], laxen: ['mer', 'mɛr', 'me', 'me'], ash: ['daɣ', 'dæɣ'], unash: ['dæj', 'daj'], barred: ['ɨn', 'in'], final_o: ['ˈletə', 'leta'],
 };
 
 test('every law does what its example claims', () => {
@@ -32,7 +35,8 @@ test('every law does what its example claims', () => {
   assert.deepEqual(wrong, []);
 });
 
-test('ids are unique and every law has an example', () => {
+test('ids are unique, and every law has an example and a case above', () => {
+  assert.deepEqual(LAWS.map(l => l.id).filter(id => !cases[id]), []);
   assert.equal(new Set(LAWS.map(l => l.id)).size, LAWS.length);
   for (const l of LAWS) { assert.ok(l.name && l.like, l.id); }
 });

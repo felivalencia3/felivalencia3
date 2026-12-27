@@ -4,7 +4,7 @@
 import { parse, tidy, stressBy, plain, copy, isV, isC, SEG, formDist, fresh } from './phon.js';
 import { apply } from './sca.js';
 import { LAWS, LAW } from './laws.js';
-import { spell } from './spell.js';
+import { spell, minded } from './spell.js';
 
 // Things worth a word. `is` groups words that would make a name repeat itself.
 export const CONCEPTS = {
@@ -180,7 +180,7 @@ export function makeLanguage(rng, family, { years, arrives, cousin = null, index
   // The people take their name from their own word for themselves.
   const self = spell(lang.words.people, lang.spelling === 'norse' ? 'insular' : lang.spelling).replace(/[^\p{L}]/gu, '');
   lang.self = self;
-  lang.name = demonym(self, rng);
+  lang.name = minded(demonym(self, rng));
   // a possessive ending for "X's farm"
   lang.gen = rng.weighted([{ s: 's', w: 3 }, { s: '', w: 3 }, { s: 'in', w: 1 }, { s: 'an', w: 1 }, { s: 'i', w: 1 }], x => x.w).s;
   lang.bare = rng.chance(0.75); // first halves of compounds shed their endings

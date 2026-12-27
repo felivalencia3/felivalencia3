@@ -264,8 +264,10 @@ export function live(world) {
     const { lang, dialect } = now;
     const had = name.form;
     push(name, year, 'borrow', adapt(had, dialect), { lang, from: before.lang });
-    if (r.chance(0.5)) { const h = mishear(name, dialect, r); if (h) push(name, year + r.int(5, 40), 'mishear', h.form, { lang, concept: h.concept }); }
-    if (name.morphs.filter(m => m.label).length < 3 && r.chance(LABELS[f.kind])) addLabel(f, name, year + r.int(20, 90) > today ? today : year + r.int(41, 90), now);
+    // What follows takes a while, and the name may have moved on by then.
+    const still = () => current(f) === name && state[f.parish].lang === lang, q = r.fork('after');
+    if (r.chance(0.5)) at(year + r.int(5, 40), y => { const h = still() && mishear(name, state[f.parish].dialect, q); if (h) push(name, y, 'mishear', h.form, { lang, concept: h.concept }); });
+    if (r.chance(LABELS[f.kind])) at(year + r.int(41, 90), y => { if (still() && y < surveyYear && name.morphs.filter(m => m.label).length < 3) addLabel(f, name, y, state[f.parish]); });
   }
   function backform(f, town, year) {
     const st = state[f.parish], tn = current(town); if (current(f) || !st || !tn) return;

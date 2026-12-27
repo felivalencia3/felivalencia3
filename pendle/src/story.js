@@ -54,6 +54,7 @@ function base(name, world, depth = 0) {
     if (g === 'head') return `head of ${the}`;
     return `${g} by ${the}`;
   }
+  if (spec.concept === 'three' && g) return `three ${{ wood: 'woods', ridge: 'ridges', marsh: 'marshes', valley: 'valleys' }[g] || g + 's'}`;
   const s = POSS[spec.concept] || gloss(spec.concept).replace(' tree', '');
   return g ? `${s} ${g}` : `the ${s} one`;
 }
@@ -213,7 +214,7 @@ export function headline(e, name, f) {
     case 'fuse': return 'Two words become one';
     case 'wear': return 'Worn short';
     case 'twin': return `“${cap(gloss(e.concept))}” added, to tell it from another`;
-    case 'survey': return 'Written on the map';
+    case 'survey': return `Put on the map by ${e.lang.name} surveyors`;
     case 'law': return cap(e.law.name);
   }
   return '';

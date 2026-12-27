@@ -148,6 +148,31 @@ export function letters(form, style) {
   // no letter three times running (…ll + l…)
   let tail = '';
   for (const o of out) { for (const ch of [...o.text]) { if (tail.endsWith(ch.toLowerCase() + ch.toLowerCase())) o.text = o.text.replace(ch, ''); else tail += ch.toLowerCase(); } }
+  return mind(out);
+}
+
+// Random sounds will sooner or later spell something vile, and nobody wants that on a map.
+// Each rule finds such a string and changes one letter of it: [pattern, which letter, to what].
+const RUDE = [
+  [/ni+g(?=[aeugh]|\b)/, -1, 'j'], [/ne+gr/, -2, 'v'], [/[ck]unt/, 1, 'o'], [/fuck|phuck/, -2, 'a'], [/shit/, 2, 'e'], [/slut/, 2, 'o'], [/twat/, 2, 'e'], [/wank/, 1, 'e'], [/penis/, 1, 'a'], [/vagin/, 1, 'e'],
+  [/kike/, 1, 'e'], [/kaf+[ie]r/, 1, 'o'], [/go{2}k/, 1, 'u'], [/chink/, 2, 'e'], [/tran+[yi]/, 2, 'e'], [/fag+[aeio]?t/, 1, 'e'], [/whore/, 2, 'a'], [/bitch/, 1, 'e'], [/pus+[yi]/, 1, 'o'], [/ji+z{2}/, 1, 'e'], [/dildo/, 1, 'e'],
+  [/hitler/, 1, 'e'], [/nazi/, 1, 'e'], [/retard/, 3, 'o'], [/rapist/, 1, 'o'], [/coon(?=s?\b)/, 2, 'u'], [/paki(?=s?\b)/, 3, 'e'],
+  [/\bfag(?=s?\b)/, 1, 'e'], [/\bspic(?=s?\b)/, 2, 'e'], [/\bwog(?=s?\b)/, 1, 'e'], [/\bgyp(?=s?\b)/, 1, 'e'], [/\bjews?\b/, 1, 'a'], [/\brape\b/, 3, 'a'], [/\bcocks?\b/, 1, 'e'], [/\bdicks?\b/, 1, 'e'], [/\bpiss\b/, 1, 'e'],
+  [/\btits?\b/, 1, 'e'], [/\bcum\b/, 1, 'o'], [/\bass\b/, 0, 'e'], [/\barse\b/, 0, 'o'], [/\banal\b/, 2, 'e'], [/\banus\b/, 2, 'o'], [/\bsemen\b/, 3, 'a'], [/\bputa\b/, 1, 'o'], [/\bporn/, 1, 'e'], [/\bnegro\b/, 1, 'a'],
+];
+const bareOf = ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()[0] || ch;
+function mind(out) {
+  for (let pass = 0; pass < 4; pass++) {
+    const at = []; let low = ''; out.forEach(o => [...o.text].forEach((ch, i) => { at.push([o, i]); low += bareOf(ch); }));
+    let clean = true;
+    for (const [re, k, to] of RUDE) {
+      const m = re.exec(low); if (!m) continue; clean = false;
+      const [o, i] = at[m.index + (k < 0 ? m[0].length + k : k)], cs = [...o.text]; cs[i] = cs[i] === cs[i].toLowerCase() ? to : to.toUpperCase(); o.text = cs.join('');
+    }
+    if (clean) break;
+  }
   return out;
 }
+/** The same care for a plain string. */
+export const minded = text => mind([...text].map(ch => ({ text: ch }))).map(o => o.text).join('');
 export const spell = (form, style) => letters(form, style).map(o => o.text).join('');

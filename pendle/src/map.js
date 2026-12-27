@@ -102,12 +102,13 @@ export class IslandMap {
   // Which district each square of a coarse grid belongs to, for washes.
   grid() {
     const { land, parish } = this.world, { mesh, W, H, rock, sea } = land, w = this.gw = Math.ceil(W), h = this.gh = Math.ceil(H);
-    const cell = this.cell = new Int16Array(w * h), rk = this.rockCell = new Uint8Array(w * h);
+    const cell = this.cell = new Int16Array(w * h), rk = this.rockCell = new Uint8Array(w * h), dry = new Float32Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let best = 1e9, bk = 0; const j0 = Math.round(y / 0.8660254), i0 = x;
       for (let j = Math.max(0, j0 - 1); j <= Math.min(mesh.ny - 1, j0 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(mesh.nx - 1, i0 + 1); i++) { const k = j * mesh.nx + i, d = (mesh.x[k] - x) ** 2 + (mesh.y[k] - y) ** 2 + (sea[k] ? 0.4 : 0); if (d < best) { best = d; bk = k; } }
-      cell[y * w + x] = parish[bk]; rk[y * w + x] = rock[bk];
+      cell[y * w + x] = parish[bk]; rk[y * w + x] = rock[bk]; dry[y * w + x] = best < 1e9 && !sea[bk] ? 1 : 0;
     }
+    this.dry = blur(dry, w, h, 2); // the open sea needs no colouring
   }
 
   // Lines between neighbouring districts, ready to be drawn wherever speech differs.
@@ -159,7 +160,7 @@ export class IslandMap {
     for (let y = 0; y < H; y++) {
       const gy = Math.min(h - 1.001, y / TS), j = gy | 0, v = gy - j;
       for (let q = 0; q < W; q++) {
-        const gx = Math.min(w - 1.001, q / TS), i = gx | 0, u = gx - i, k = j * w + i;
+        const gx = Math.min(w - 1.001, q / TS), i = gx | 0, u = gx - i, k = j * w + i; if (this.dry[k] < 1e-3) continue;
         let b1 = -1, b2 = -1, w1 = 0;
         for (const l of live) { const g = f[l], s = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + w] * (1 - u) + g[k + w + 1] * u) * v; if (s > b1) { b2 = b1; b1 = s; w1 = l; } else if (s > b2) b2 = s; }
         let col = cols[w1]; const d = b1 - b2;
@@ -332,9 +333,9 @@ export class IslandMap {
     if (pts[0][0] > pts[pts.length - 1][0]) pts = pts.slice().reverse();
     const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const L = len[len.length - 1]; if (L < w * 1.04 && !it.forced) return;
-    const at = s => { let i = 1; while (i < pts.length - 1 && len[i] < s) i++; const t = clamp((s - len[i - 1]) / Math.max(1e-6, len[i] - len[i - 1]), 0, 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; };
+    const at = s => { let i = 1, z = pts.length - 1; while (i < z) { const m = (i + z) >> 1; if (len[m] < s) i = m + 1; else z = m; } const t = clamp((s - len[i - 1]) / Math.max(1e-6, len[i] - len[i - 1]), 0, 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; };
     const smooth = s => { let x = 0, y = 0, n = 0; for (let o = -14; o <= 14; o += 7) { const p = at(clamp(s + o, 0, L)); x += p[0]; y += p[1]; n++; } return [x / n, y / n]; };
-    let best = null;
+    let best = null; const spots = [];
     for (const lift of [-size * 0.3, size * 0.92]) for (let s = 4; s + w < L - 4; s += Math.max(6, L / 40)) {
       let bend = 0, prev = null, bad = false; const mid = [];
       for (let q = 0; q <= 8; q++) {
@@ -347,14 +348,16 @@ export class IslandMap {
       }
       if (bad) continue;
       const cost = bend + Math.abs((s + w / 2) / L - 0.45) * 0.8 + (lift > 0 ? 0.25 : 0) + Math.abs(mid[4][2]) * 0.25;
-      if (cost < 3.4 && (!best || cost < best.cost)) best = { cost, s, lift };
+      if (cost < 3.4) spots.push({ cost, s, lift });
     }
+    // letters must not bunch up on the inside of a bend
+    const set = ({ s, lift }) => chars.map((c, i) => { const o = s + cw[i] / 2, a = smooth(o - 4), b = smooth(o + 4), m = smooth(o), t = Math.atan2(b[1] - a[1], b[0] - a[0]); s += cw[i]; return [c, m[0] + Math.sin(t) * -lift, m[1] + Math.cos(t) * lift, t]; });
+    const even = g => g.every((q, i) => !i || Math.hypot(q[1] - g[i - 1][1], q[2] - g[i - 1][2]) > (cw[i] + cw[i - 1]) / 2 * 0.74);
+    let glyphs = null; for (const c of spots.sort((a, b) => a.cost - b.cost).slice(0, 14)) { const g = set(c); if (even(g)) { best = c; glyphs = g; break; } }
     if (!best) {
       if (!it.forced) return;
       const p = at(L * 0.45); this.label(text, p[0] + 10, p[1] - 8, { font, color, align: 'left', under: true, halo: 5 }); const b = [p[0] + 8, p[1] - 8 - size, p[0] + 12 + w, p[1]]; taken.push(b); this.boxes.push({ id: f.id, b }); return;
     }
-    let s = best.s; const glyphs = [];
-    chars.forEach((c, i) => { const a = smooth(s + cw[i] / 2 - 4), b = smooth(s + cw[i] / 2 + 4), m = smooth(s + cw[i] / 2), t = Math.atan2(b[1] - a[1], b[0] - a[0]); glyphs.push([c, m[0] + Math.sin(t) * -best.lift, m[1] + Math.cos(t) * best.lift, t]); s += cw[i]; });
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = font; ctx.lineJoin = 'round';
     for (const pass of [0, 1]) for (const [c, x, y, t] of glyphs) { ctx.save(); ctx.translate(x, y); ctx.rotate(t); if (pass) { ctx.fillStyle = color; ctx.fillText(c, 0, 0); } else { ctx.strokeStyle = pal.halo; ctx.lineWidth = it.forced ? 5 : 3.2; ctx.strokeText(c, 0, 0); } ctx.restore(); }
     for (const [, x, y] of glyphs) { const b = [x - size * 0.45, y - size * 0.8, x + size * 0.45, y + size * 0.3]; taken.push(b); this.boxes.push({ id: f.id, b }); }
